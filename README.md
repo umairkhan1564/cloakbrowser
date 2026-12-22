@@ -4,7 +4,7 @@ Windows app that keeps every account in its own browser profile: separate logins
 
 ![Profile list](docs/main.png)
 
-**Download:** <https://clipcutstudio.co/cloakbrowser/> (Windows 10/11, 64-bit)
+**Download:** [latest installer on GitHub](https://github.com/umairkhan1564/cloakbrowser/releases/latest) or <https://clipcutstudio.co/cloakbrowser/> (Windows 10/11, 64-bit)
 
 The interface is in English and Roman Urdu; pick one at the top right of the window.
 
