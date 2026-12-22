@@ -12,6 +12,7 @@
 !/gui.py
 !/vpn_window.py
 !/vpn.py
+!/i18n.py
 !/openvpn.py
 !/engines.py
 !/profiles.py

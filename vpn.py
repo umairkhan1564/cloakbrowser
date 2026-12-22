@@ -43,6 +43,7 @@ from pathlib import Path
 import engines
 import openvpn
 from profiles import APP_DIR, DATA_DIR
+from i18n import tr
 
 SURFSHARK_DIR = DATA_DIR / "surfshark"
 SURFSHARK_DIR.mkdir(parents=True, exist_ok=True)
@@ -376,7 +377,7 @@ def read_vpn_files(paths) -> tuple[list, list]:
         if name.lower().endswith(".ovpn"):
             conf = openvpn.parse(text)
             if not conf["remotes"]:
-                bad.append(f"{name}: is me server (remote) nahi likha")
+                bad.append(tr("{0}: is me server (remote) nahi likha", name))
                 continue
             for opt in ("ca", "cert", "key", "tls-auth", "tls-crypt", "tls-crypt-v2"):
                 arg = conf["opts"].get(opt)
@@ -385,10 +386,10 @@ def read_vpn_files(paths) -> tuple[list, list]:
                     text += f"\n<{opt}>\n{side.decode('utf-8', 'ignore').strip()}\n</{opt}>\n"
             miss = openvpn.missing_files(openvpn.parse(text))
             if miss:
-                bad.append(f"{name}: ye file sath nahi hai: {', '.join(miss)}")
+                bad.append(tr("{0}: ye file sath nahi hai: {1}", name, ', '.join(miss)))
                 continue
         elif "[interface]" not in text.lower() or "endpoint" not in text.lower():
-            bad.append(f"{name}: ye WireGuard ki file nahi lagti")
+            bad.append(tr("{0}: ye WireGuard ki file nahi lagti", name))
             continue
         good.append((name, text))
     return good, bad
@@ -404,7 +405,7 @@ def guess_provider(files) -> str:
 
 def add_vpn(name: str, files) -> str:
     """Files ko is naam ke VPN me rakho (pehle se ho to usi me jama). pid wapas."""
-    name = " ".join(name.split()) or "Mera VPN"
+    name = " ".join(name.split()) or tr("Mera VPN")
     if name.lower() == "surfshark" and all(n.lower().endswith(".conf") for n, _ in files):
         pid = SURFSHARK
     else:
@@ -428,7 +429,7 @@ def add_vpn(name: str, files) -> str:
 
 def remove_vpn(pid: str) -> None:
     if pid in (SURFSHARK, *FREE) or pid not in providers():
-        raise ValueError("Ye VPN hataya nahi ja sakta.")
+        raise ValueError(tr("Ye VPN hataya nahi ja sakta."))
     shutil.rmtree(VPN_DIR / pid)
 
 
@@ -541,8 +542,8 @@ def _check_key(priv: str) -> bytes:
     except Exception:
         raw = b""
     if len(raw) != 32:
-        raise ValueError("Ye WireGuard private key nahi lagti (44 characters, "
-                         "'=' par khatam hoti hai).")
+        raise ValueError(tr("Ye WireGuard private key nahi lagti (44 characters, '=' "
+                            "par khatam hoti hai)."))
     return raw
 
 
@@ -747,13 +748,14 @@ class Tunnel:
         info = _info(self.loc.provider)
         conf = openvpn.parse(self.loc.path.read_text(encoding="utf-8", errors="ignore"))
         if openvpn.needs_login(conf) and not info["user"]:
-            raise RuntimeError(f"{self.loc.vpn} ka username/password nahi laga. Upar 🌐 VPN "
-                               "button dabayein, VPN chunein aur 🔑 Key / Login dabayein.")
+            raise RuntimeError(tr("{0} ka username/password nahi laga. Upar 🌐 VPN "
+                                  "button dabayein, VPN chunein aur 🔑 Key / Login "
+                                  "dabayein.", self.loc.vpn))
         servers = []
         for host, port, proto in conf["remotes"]:
             servers += [(ip, port, proto) for ip in _endpoint_ips(host)[:2]]
         if not servers:
-            raise RuntimeError(f"{self.loc.title}: server ka pata nahi mila (DNS).")
+            raise RuntimeError(tr("{0}: server ka pata nahi mila (DNS).", self.loc.title))
         if "remote-random" in conf["opts"]:
             random.shuffle(servers)
         last = ""
@@ -762,13 +764,13 @@ class Tunnel:
             if not last or "password" in last:
                 break
         if last:
-            raise RuntimeError(f"{self.loc.title} connect nahi hua: {last}")
+            raise RuntimeError(tr("{0} connect nahi hua: {1}", self.loc.title, last))
 
     def _start_gate(self):
         try:
             rows = gate_refresh()
         except OSError as e:
-            raise RuntimeError(f"VPN Gate ki server list nahi mili: {e}") from None
+            raise RuntimeError(tr("VPN Gate ki server list nahi mili: {0}", e)) from None
         prev = _gate_state()["last"].get(self.loc.code)
         now = time.time()
         # pichli dafa wala server pehle, taake IP jitna ho sake wahi rahe
@@ -787,13 +789,13 @@ class Tunnel:
             if not self._race(g, 12):
                 _gate_save(last=dict(_gate_state()["last"], **{self.loc.code: self.endpoint_ip}))
                 return
-        raise RuntimeError(f"{self.loc.title}: is waqt koi free server nahi chal raha. "
-                           "Dusra mulk chunein ya thori dair baad koshish karein.")
+        raise RuntimeError(tr("{0}: is waqt koi free server nahi chal raha. Dusra mulk "
+                              "chunein ya thori dair baad koshish karein.", self.loc.title))
 
     def _race(self, cands, wait: float) -> str:
         """Sab servers ek sath azmao, jo pehle chale wo rakho. "" = chal gaya, warna wajah."""
         exe = engines.ensure("singbox")
-        runs, why = [], "server ne jawab nahi diya"
+        runs, why = [], tr("server ne jawab nahi diya")
         try:
             for conf, srv, user, pw in cands:
                 port = _free_port()
@@ -817,15 +819,15 @@ class Tunnel:
                 t.start()
             while time.time() < end and not ok and any(t.is_alive() for t in ts):
                 if self.cancelled:
-                    raise RuntimeError("band kar diya gaya")
+                    raise RuntimeError(tr("band kar diya gaya"))
                 if len(runs) == 1 and "authentication failed" in runs[0]._raw_log():
-                    return "username ya password ghalat hai"
+                    return tr("username ya password ghalat hai")
                 time.sleep(0.1)
             if not ok:
                 if len(runs) == 1:
                     log = runs[0]._raw_log()
                     if "authentication failed" in log:
-                        return "username ya password ghalat hai"
+                        return tr("username ya password ghalat hai")
                     m = re.search(r"FATAL.*?\] ?(.+)", re.sub(r"\x1b\[[0-9;]*m", "", log))
                     why = m[1][:300] if m else why
                 for r in runs:
@@ -873,8 +875,8 @@ class Tunnel:
             time.sleep(0.5)
         pct = re.findall(r"Bootstrapped (\d+)%", self._raw_log())
         self.stop()
-        raise RuntimeError(f"{self.loc.title} connect nahi hua ({pct[-1] if pct else 0}% tak "
-                           "pohncha). Dobara koshish karein, dusri dafa jaldi hota hai.")
+        raise RuntimeError(tr("{0} connect nahi hua ({1}% tak pohncha). Dobara koshish "
+                              "karein, dusri dafa jaldi hota hai.", self.loc.title, pct[-1] if pct else 0))
 
     # ---- WireGuard (wireproxy) ----
     def _start_wg(self, timeout: float = 12.0):
@@ -883,8 +885,8 @@ class Tunnel:
         priv = _wg_key_for(self.loc.provider, _info(self.loc.provider), conf)
         if not priv:
             raise RuntimeError(
-                f"{self.loc.vpn} ki key nahi lagi. Upar 🌐 VPN button dabayein, "
-                f"{self.loc.vpn} chunein aur 🔑 Key / Login se private key paste karein.")
+                tr("{0} ki key nahi lagi. Upar 🌐 VPN button dabayein, {1} chunein aur 🔑 "
+                   "Key / Login se private key paste karein.", self.loc.vpn, self.loc.vpn))
         iface["privatekey"] = priv
         # wireproxy DNS me sirf IP leta hai (kuch VPN domain bhi likhte hain)
         dns = [x.strip() for x in iface.get("dns", "").split(",")
@@ -893,7 +895,7 @@ class Tunnel:
         if dns:
             iface["dns"] = ", ".join(dns)
         if not peer.get("publickey"):
-            raise RuntimeError(f"{self.loc.path.name} me [Peer] PublicKey nahi hai.")
+            raise RuntimeError(tr("{0} me [Peer] PublicKey nahi hai.", self.loc.path.name))
 
         # Ek hostname ke peeche kai servers (DNS round-robin). Kuch server hamari
         # key ka jawab nahi dete -> handshake ka intezar karo, na aaye to agla
@@ -909,13 +911,13 @@ class Tunnel:
                 if self._spawn(iface, dict(peer, endpoint=ep), timeout):
                     self.endpoint_ip = ip
                     return
-                last = "server ne jawab nahi diya (handshake nahi hua)"
+                last = tr("server ne jawab nahi diya (handshake nahi hua)")
             except RuntimeError as e:
                 last = str(e)
             if ip:
                 _bad_ips[ip] = time.time()
             self.stop()
-        raise RuntimeError(f"{self.loc.title} connect nahi hua: {last}")
+        raise RuntimeError(tr("{0} connect nahi hua: {1}", self.loc.title, last))
 
     def _spawn(self, iface: dict, peer: dict, timeout: float) -> bool:
         """wireproxy chalao; True = ports khule + handshake hua."""
@@ -940,7 +942,7 @@ class Tunnel:
         while time.time() < end:
             if self.proc.poll() is not None:
                 err = self._read_log()
-                raise RuntimeError(f"tunnel start nahi hua:\n{err[-800:]}")
+                raise RuntimeError(tr("tunnel start nahi hua:\n{0}", err[-800:]))
             if not ports:
                 ports = _port_open(self.socks_port) and _port_open(self.http_port)
             if ports:
@@ -959,7 +961,7 @@ class Tunnel:
     def _run(self, cmd: list, config: str, suffix: str):
         """config ko temp file me likh kar program chalao."""
         if self.cancelled:
-            raise RuntimeError("band kar diya gaya")
+            raise RuntimeError(tr("band kar diya gaya"))
         fd, self._cfg = tempfile.mkstemp(prefix="wp_", suffix=suffix)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(config)
@@ -1077,8 +1079,9 @@ def acquire(key: str) -> Tunnel:
     """Location ka tunnel lo (na chal raha ho to start). release() zaroor karna."""
     loc = get_location(key)
     if not loc:
-        raise RuntimeError(f"VPN location '{key}' ki file nahi mili. Profile edit kar ke "
-                           "dusri location chunein, ya 🌐 VPN me wo VPN dobara add karein.")
+        raise RuntimeError(tr("VPN location '{0}' ki file nahi mili. Profile edit kar "
+                              "ke dusri location chunein, ya 🌐 VPN me wo VPN dobara add "
+                              "karein.", key))
     with _tlock:
         lock = _klocks.setdefault(key, threading.Lock())
     # har location ka apna taala: ek slow VPN baqi profiles ko na roke
@@ -1098,7 +1101,7 @@ def acquire(key: str) -> Tunnel:
             t._drop_cfg()
             with _tlock:
                 if t.cancelled:
-                    raise RuntimeError("band kar diya gaya")
+                    raise RuntimeError(tr("band kar diya gaya"))
                 t.refs = (old.refs if old else 0) + 1
                 _tunnels[key] = t
         except BaseException:

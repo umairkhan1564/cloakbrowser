@@ -9,6 +9,8 @@ koi adapter ya admin ijazat nahi chahiye.
 
 import re
 
+from i18n import tr
+
 _INLINE = ("ca", "cert", "key", "tls-auth", "tls-crypt", "tls-crypt-v2",
            "auth-user-pass", "secret", "peer-fingerprint")
 
@@ -83,10 +85,10 @@ def singbox_config(conf: dict, port: int, user: str = "", pw: str = "",
         return a[i] if len(a) > i else default
 
     if arg("dev", 0, "tun").lower().startswith("tap") or arg("dev-type").lower() == "tap":
-        raise RuntimeError("Ye .ovpn file 'tap' qism ki hai, sirf 'tun' chalti hai.")
+        raise RuntimeError(tr("Ye .ovpn file 'tap' qism ki hai, sirf 'tun' chalti hai."))
     miss = missing_files(conf)
     if miss:
-        raise RuntimeError("Ye files .ovpn ke sath nahi hain: " + ", ".join(miss))
+        raise RuntimeError(tr("Ye files .ovpn ke sath nahi hain: ") + ", ".join(miss))
     tls = {"certificate": _pem(inl.get("ca", []))}
     if inl.get("cert") and inl.get("key"):
         tls["client_certificate"] = _pem(inl["cert"])

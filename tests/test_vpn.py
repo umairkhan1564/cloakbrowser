@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import i18n  # noqa: E402
 import openvpn  # noqa: E402
 import vpn  # noqa: E402
 
@@ -36,6 +37,9 @@ AAAA
 </tls-auth>
 """
 WG = "[Interface]\nPrivateKey = {}\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = x\nEndpoint = 192.0.2.1:51820\n"
+
+
+i18n._lang = "ur"      # asli settings.json na chhuo
 
 
 class OpenVpn(unittest.TestCase):

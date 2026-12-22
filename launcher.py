@@ -18,6 +18,7 @@ from pathlib import Path
 import chromium_fp
 import ego_engine
 from profiles import DATA_DIR, Profile
+from i18n import tr
 
 # FB pe seedha khulne ke liye
 START_URL = "https://www.facebook.com/"
@@ -167,7 +168,7 @@ def _real_downloads(ctx, page):
 def launch_profile_blocking(profile: Profile, on_close=None, on_open=None):
     from playwright.sync_api import sync_playwright
     if not is_engine_installed():
-        raise RuntimeError(f"ego lite install nahi hai. Yahan se install karein: {EGO_SITE}")
+        raise RuntimeError(tr("ego lite install nahi hai. Yahan se install karein: {0}", EGO_SITE))
 
     stop_event = threading.Event()
     with _lock:
@@ -211,8 +212,8 @@ def launch_profile_blocking(profile: Profile, on_close=None, on_open=None):
             label = vpn.location_label(vpn_key)
             vpn_key = None   # upar release ho chuka
             raise RuntimeError(
-                f"VPN: {label} connect hua lekin us se internet "
-                "nahi chala (server se jawab ruk gaya).")
+                tr("VPN: {0} connect hua lekin us se internet nahi chala (server se "
+                   "jawab ruk gaya).", label))
     elif pd:
         try:
             from proxy_relay import Socks5Relay

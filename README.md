@@ -6,7 +6,7 @@ Windows app that keeps every account in its own browser profile: separate logins
 
 **Download:** <https://clipcutstudio.co/cloakbrowser/> (Windows 10/11, 64-bit)
 
-The interface is in Roman Urdu.
+The interface is in English and Roman Urdu; pick one at the top right of the window.
 
 ## What it does
 
@@ -69,6 +69,7 @@ The app contacts these services: `ipify.org` and `icanhazip.com` (your IP), `ip-
 | File | Job |
 |---|---|
 | `gui.py`, `vpn_window.py` | Windows |
+| `i18n.py` | Interface languages: English and Roman Urdu |
 | `profiles.py`, `chromium_fp.py` | Profiles and their browser settings |
 | `launcher.py`, `ego_engine.py` | Opening and closing the browser |
 | `vpn.py` | VPN list, locations and tunnels |

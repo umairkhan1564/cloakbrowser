@@ -25,6 +25,7 @@ from launcher import (
 import updater
 import engines
 import vpn as S
+from i18n import LANGS, lang, set_lang, tr
 from vpn_window import VpnDialog
 
 APP_TITLE = "CloakBrowser"
@@ -156,7 +157,7 @@ class LocationBox(QComboBox):
         comp.activated[str].connect(self._choose)
         self.setCompleter(comp)
         edit = self.lineEdit()
-        edit.setPlaceholderText("🔍 Country ya shehar likhein…")
+        edit.setPlaceholderText(tr("🔍 Country ya shehar likhein…"))
         edit.setClearButtonEnabled(True)
         edit.textEdited.connect(self._search)
 
@@ -181,7 +182,7 @@ class LocationBox(QComboBox):
 
     def _search(self, text):
         hits = self.matches(text)
-        self._model.setStringList(hits or ["Koi location nahi mili"])
+        self._model.setStringList(hits or [tr("Koi location nahi mili")])
         self.completer().complete()
 
     def _choose(self, text):
@@ -221,7 +222,7 @@ class ProfileDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Profile" if profile else "New Profile")
         self.setMinimumWidth(430)
-        self.profile = profile or make_profile("New FB Account")
+        self.profile = profile or make_profile(tr("New FB Account"))
 
         form = QFormLayout(self)
         form.setSpacing(10)
@@ -234,8 +235,8 @@ class ProfileDialog(QDialog):
         self._auto_loc = (self.profile.vpn_location
                           if self.profile.vpn_mode == S.MODE_AUTO else "")
         self.vpn = LocationBox()
-        self.vpn.addItem("Off — VPN ke baghair", (S.MODE_OFF, ""))
-        self.vpn.addItem("🎲 Auto — app khud location chune", (S.MODE_AUTO, ""))
+        self.vpn.addItem(tr("Off — VPN ke baghair"), (S.MODE_OFF, ""))
+        self.vpn.addItem(tr("🎲 Auto — app khud location chune"), (S.MODE_AUTO, ""))
         for loc in S.list_locations():
             self.vpn.addItem(self._loc_text(loc), (S.MODE_MANUAL, loc.key))
         mode = self.profile.vpn_mode
@@ -244,7 +245,7 @@ class ProfileDialog(QDialog):
         elif mode == S.MODE_MANUAL and self.profile.vpn_location:
             i = self.vpn.find_location(self.profile.vpn_location)
             if i < 0:   # file hata di gayi -> phir bhi dikhao
-                self.vpn.addItem(f"⚠ {self.profile.vpn_location} (file missing)",
+                self.vpn.addItem(tr("⚠ {0} (file missing)", self.profile.vpn_location),
                                  (S.MODE_MANUAL, self.profile.vpn_location))
                 i = self.vpn.count() - 1
             self.vpn.setCurrentIndex(i)
@@ -258,13 +259,13 @@ class ProfileDialog(QDialog):
         self.vpn_reroll = QPushButton("🎲")
         self.vpn_reroll.setObjectName("mini")
         self.vpn_reroll.setFixedSize(30, 26)
-        self.vpn_reroll.setToolTip("Dusri auto location")
+        self.vpn_reroll.setToolTip(tr("Dusri auto location"))
         self.vpn_reroll.clicked.connect(self._reroll_vpn)
         vrow.addWidget(self.vpn_reroll)
         more = QPushButton("🌐")
         more.setObjectName("mini")
         more.setFixedSize(30, 26)
-        more.setToolTip("VPN add karein / key ya login lagayein")
+        more.setToolTip(tr("VPN add karein / key ya login lagayein"))
         more.clicked.connect(self._open_vpn)
         vrow.addWidget(more)
         form.addRow("", vrow)
@@ -274,7 +275,8 @@ class ProfileDialog(QDialog):
         self.fraud_btn = QPushButton("🛡 Fraud score check")
         self.fraud_btn.setObjectName("mini")
         self.fraud_btn.setFixedHeight(26)
-        self.fraud_btn.setToolTip("Is location/proxy ka exit IP check karo (risk 0-100)")
+        self.fraud_btn.setToolTip(tr("Is location/proxy ka exit IP check karo (risk "
+                                     "0-100)"))
         self.fraud_btn.clicked.connect(self._check_fraud)
         frow.addWidget(self.fraud_btn)
         self.fraud_lbl = QLabel()
@@ -292,40 +294,42 @@ class ProfileDialog(QDialog):
         if self.profile.fraud_score >= 0:
             self._show_fraud_text(
                 self.profile.fraud_score,
-                f"(pichla check) {self.profile.fraud_ip}  ·  {self.profile.fraud_info}")
+                tr("(pichla check) {0}  ·  {1}", self.profile.fraud_ip, self.profile.fraud_info))
         self.vpn.currentIndexChanged.connect(self._vpn_changed)
         self.vpn.currentIndexChanged.connect(self._schedule_fraud)
 
         # ---- Custom location (apni marzi ki latitude/longitude/timezone) ----
         self.lat = QLineEdit(self.profile.custom_lat)
-        self.lat.setPlaceholderText("khali = IP se auto   (ya '40.7128, -74.0060' paste)")
+        self.lat.setPlaceholderText(tr("khali = IP se auto   (ya '40.7128, -74.0060' "
+                                       "paste)"))
         self.lat.textChanged.connect(self._split_coords)
         form.addRow("Latitude", self.lat)
         self.lon = QLineEdit(self.profile.custom_lon)
-        self.lon.setPlaceholderText("khali = IP se auto   (e.g. -74.0060)")
+        self.lon.setPlaceholderText(tr("khali = IP se auto   (e.g. -74.0060)"))
         form.addRow("Longitude", self.lon)
         self.tz = QComboBox()
         self.tz.setEditable(True)
         self.tz.addItems(COMMON_TZ)
         self.tz.setCurrentText(self.profile.custom_tz)
-        self.tz.lineEdit().setPlaceholderText("khali = IP se auto")
+        self.tz.lineEdit().setPlaceholderText(tr("khali = IP se auto"))
         form.addRow("Timezone", self.tz)
-        ghint = QLabel("Tip: location proxy/VPN wale shehar ke qareeb rakhein — "
-                       "door ho to site ko shak hota hai.")
+        ghint = QLabel(tr("Tip: location proxy/VPN wale shehar ke qareeb rakhein — door "
+                          "ho to site ko shak hota hai."))
         ghint.setWordWrap(True)
         ghint.setStyleSheet("color:#9488b8; font-size:11px;")
         form.addRow("", ghint)
         self.geo_lbl = QLabel()
         self.geo_lbl.setWordWrap(True)
         self.geo_lbl.setStyleSheet("color:#15803d; font-size:11px; font-weight:600;")
-        form.addRow("Site ko dikhega", self.geo_lbl)
+        form.addRow(tr("Site ko dikhega"), self.geo_lbl)
 
         self.proxy_server = QLineEdit(self.profile.proxy_server)
         self.proxy_server.setPlaceholderText(
-            "poora paste karein: ip:port:user:pass  (ya user:pass@ip:port / socks5://…)"
+            tr("poora paste karein: ip:port:user:pass  (ya user:pass@ip:port / "
+               "socks5://…)")
         )
         form.addRow("Proxy (paste all)", self.proxy_server)
-        hint = QLabel("Ek line me sab paste karo — user:pass khud alag ho jayenge.")
+        hint = QLabel(tr("Ek line me sab paste karo — user:pass khud alag ho jayenge."))
         hint.setStyleSheet("color:#9488b8; font-size:11px;")
         form.addRow("", hint)
 
@@ -370,12 +374,12 @@ class ProfileDialog(QDialog):
             self.screen.setCurrentIndex(self._screens.index(cur))
         form.addRow("Screen", self.screen)
 
-        reroll = QPushButton("🎲 Naya random fingerprint")
+        reroll = QPushButton(tr("🎲 Naya random fingerprint"))
         reroll.setObjectName("tool")
         reroll.clicked.connect(self._reroll)
         form.addRow("", reroll)
 
-        self.block_webrtc = QCheckBox("WebRTC leak block (real IP chupao)")
+        self.block_webrtc = QCheckBox(tr("WebRTC leak block (real IP chupao)"))
         self.block_webrtc.setChecked(self.profile.block_webrtc)
         form.addRow("", self.block_webrtc)
 
@@ -426,19 +430,20 @@ class ProfileDialog(QDialog):
         lat, lon = self.lat.text().strip(), self.lon.text().strip()
         mode, key = self.vpn.currentData()
         if lat and lon:
-            msg = f"📍 Exact: {lat}, {lon}"
+            msg = tr("📍 Exact: {0}, {1}", lat, lon)
         elif mode == S.MODE_AUTO:
-            msg = f"📍 {S.location_label(self._auto_loc)} (VPN ke IP se)"
+            msg = tr("📍 {0} (VPN ke IP se)", S.location_label(self._auto_loc))
         elif mode == S.MODE_MANUAL:
-            msg = f"📍 {S.location_label(key)} (VPN ke IP se)"
+            msg = tr("📍 {0} (VPN ke IP se)", S.location_label(key))
         elif self.proxy_server.text().strip():
-            msg = "📍 Proxy ke IP wali location"
+            msg = tr("📍 Proxy ke IP wali location")
         elif self._direct is None:
-            msg = "⏳ aap ke internet ki location dekh raha hoon…"
+            msg = tr("⏳ aap ke internet ki location dekh raha hoon…")
         elif self._direct:
-            msg = f"📍 {self._direct.get('place') or self._direct['timezone']} (aap ke apne internet se)"
+            msg = tr("📍 {0} (aap ke apne internet se)", self._direct.get('place') or self._direct['timezone'])
         else:
-            msg = "Aap ke internet ki location nahi mili — latitude/longitude khud dalein."
+            msg = tr("Aap ke internet ki location nahi mili — latitude/longitude khud "
+                     "dalein.")
         self.geo_lbl.setText(msg)
 
     # ---- VPN helpers ----
@@ -451,22 +456,23 @@ class ProfileDialog(QDialog):
         loc = S.get_location(_key)
         n = len(S.list_locations(free=False))
         if mode == S.MODE_AUTO and n == 0:
-            msg = "Auto ke liye pehle koi VPN add karein: 🌐 dabayein."
+            msg = tr("Auto ke liye pehle koi VPN add karein: 🌐 dabayein.")
         elif mode == S.MODE_AUTO:
             if not (self._auto_loc and S.get_location(self._auto_loc)):
                 self._auto_loc = S.pick_auto(self._all, exclude_id=self.profile.id) or ""
-            msg = f"Auto location: {S.location_label(self._auto_loc)}  (save par pin ho jayegi)"
+            msg = tr("Auto location: {0}  (save par pin ho jayegi)", S.location_label(self._auto_loc))
         elif loc and loc.provider == S.GATE:
-            msg = ("⚠ Free server kisi aur ka PC hota hai: IP badal sakta hai aur wo dekh sakta "
-                   "hai ke aap kaunsi site kholte hain. Ahem account par paid VPN lagayein.")
+            msg = (tr("⚠ Free server kisi aur ka PC hota hai: IP badal sakta hai aur wo "
+                      "dekh sakta hai ke aap kaunsi site kholte hain. Ahem account par "
+                      "paid VPN lagayein."))
         elif loc and loc.provider == S.TOR:
-            msg = ("⚠ Tor slow hai, IP badalta rehta hai aur Facebook jaisi sites aksar rokti "
-                   "ya code maangti hain. Ahem account par paid VPN lagayein.")
+            msg = (tr("⚠ Tor slow hai, IP badalta rehta hai aur Facebook jaisi sites "
+                      "aksar rokti ya code maangti hain. Ahem account par paid VPN "
+                      "lagayein."))
         elif mode == S.MODE_MANUAL:
-            msg = "VPN on hai, proxy fields band hain."
+            msg = tr("VPN on hai, proxy fields band hain.")
         else:
-            msg = (f"{len({x.provider for x in S.list_locations(free=False)})} VPN ki {n} locations "
-                   "+ free VPN Gate aur Tor. Naya VPN: 🌐")
+            msg = (tr("{0} VPN ki {1} locations + free VPN Gate aur Tor. Naya VPN: 🌐", len({x.provider for x in S.list_locations(free=False)}), n))
         self.vpn_info.setText(msg)
 
     def _reroll_vpn(self):
@@ -508,13 +514,13 @@ class ProfileDialog(QDialog):
         target = self._fraud_target()
         if not target:
             self.fraud_lbl.setStyleSheet("font-size:11px; color:#9488b8;")
-            self.fraud_lbl.setText("Pehle VPN location ya proxy select/paste karein.")
+            self.fraud_lbl.setText(tr("Pehle VPN location ya proxy select/paste karein."))
             return
         self._fraud_seq += 1
         seq = self._fraud_seq
         self.fraud_btn.setEnabled(False)
         self.fraud_lbl.setStyleSheet("font-size:11px; color:#9488b8;")
-        self.fraud_lbl.setText("⏳ IP check ho raha hai…")
+        self.fraud_lbl.setText(tr("⏳ IP check ho raha hai…"))
         sig = self._fraud_sig
 
         def work():
@@ -542,13 +548,13 @@ class ProfileDialog(QDialog):
             return
         self.fraud_btn.setEnabled(True)
         if err or not res:
-            self._show_fraud_text(None, f"Check nahi hua: {err[:160]}")
+            self._show_fraud_text(None, tr("Check nahi hua: {0}", err[:160]))
             return
         import ipcheck
         self._fraud = (target, res)
         text = ipcheck.summary(res)
         if (res.get("risk") or 0) > 66 and target[0] == "vpn":
-            text += "\nHigh risk — 🎲 se dusri location try karein."
+            text += tr("\nHigh risk — 🎲 se dusri location try karein.")
         self._show_fraud_text(res.get("risk"), text)
 
     @staticmethod
@@ -577,18 +583,20 @@ class ProfileDialog(QDialog):
             if not ok:
                 QMessageBox.warning(
                     self, APP_TITLE,
-                    "Latitude (-90 se 90) aur Longitude (-180 se 180) dono number "
-                    "hone chahiye — ya dono khali chhor dein (auto).")
+                    tr("Latitude (-90 se 90) aur Longitude (-180 se 180) dono number "
+                       "hone chahiye — ya dono khali chhor dein (auto)."))
                 return
         if not valid_timezone(self.tz.currentText()):
             QMessageBox.warning(
                 self, APP_TITLE,
-                "Timezone galat hai. Is tarah likhein: America/New_York — ya khali chhor dein.")
+                tr("Timezone galat hai. Is tarah likhein: America/New_York — ya khali "
+                   "chhor dein."))
             return
         mode, _key = self.vpn.currentData()
         if mode == S.MODE_AUTO and not S.list_locations(free=False):
             QMessageBox.warning(self, APP_TITLE,
-                                "Auto location ke liye pehle koi VPN add karein (🌐 button).")
+                                tr("Auto location ke liye pehle koi VPN add karein (🌐 "
+                                   "button)."))
             return
         super().accept()
 
@@ -676,7 +684,30 @@ class MainWindow(QMainWindow):
         self.bridge.started.connect(self._on_started)
         self.bridge.closed.connect(self._on_closed)
         self.bridge.errored.connect(self._on_errored)
+        self._direct_place = ""
+        self._update_info = None
+        self._build_ui()
 
+        self._geo_sig = _GeoBridge()
+        self._geo_sig.done.connect(self._direct_done)
+        self.refresh()
+        sig = self._geo_sig
+        threading.Thread(target=lambda: sig.done.emit(direct_geo()), daemon=True).start()
+        self._upd_sig = _GeoBridge()
+        self._upd_sig.done.connect(self._update_found)
+        threading.Thread(target=self._quiet_update_check, daemon=True).start()
+
+        # Har second launcher ki asal running-state se UI sync karo — is se
+        # browser window band karne par status foran Idle ho jata hai (cross-thread
+        # signal repaint par depend nahi karte).
+        self.sync_timer = QTimer(self)
+        self.sync_timer.setInterval(1000)
+        self.sync_timer.timeout.connect(self._sync_running)
+        self.sync_timer.start()
+        QTimer.singleShot(500, self._first_run)      # naya PC: ego lite khud install karwao
+
+    def _build_ui(self):
+        """Header, buttons aur table. Zaban badalne par dobara banta hai."""
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
@@ -695,6 +726,13 @@ class MainWindow(QMainWindow):
         self.count_lbl = QLabel()
         self.count_lbl.setObjectName("count")
         head.addWidget(self.count_lbl)
+        self.lang_box = QComboBox()
+        self.lang_box.setToolTip("Language / Zaban")
+        for code, name in LANGS.items():
+            self.lang_box.addItem(name, code)
+        self.lang_box.setCurrentIndex(self.lang_box.findData(lang()))
+        self.lang_box.activated.connect(self._lang_chosen)
+        head.addWidget(self.lang_box)
         root.addLayout(head)
 
         # ---- Toolbar ----
@@ -739,24 +777,20 @@ class MainWindow(QMainWindow):
         self.table.setColumnWidth(6, 100)   # Screen
         root.addWidget(self.table)
 
-        self._direct_place = ""
-        self._geo_sig = _GeoBridge()
-        self._geo_sig.done.connect(self._direct_done)
-        self.refresh()
-        sig = self._geo_sig
-        threading.Thread(target=lambda: sig.done.emit(direct_geo()), daemon=True).start()
-        self._upd_sig = _GeoBridge()
-        self._upd_sig.done.connect(self._update_found)
-        threading.Thread(target=self._quiet_update_check, daemon=True).start()
+    def _count_text(self) -> str:
+        n = len(self.profiles)
+        return f"{n} profile" + ("" if n == 1 else "s")
 
-        # Har second launcher ki asal running-state se UI sync karo — is se
-        # browser window band karne par status foran Idle ho jata hai (cross-thread
-        # signal repaint par depend nahi karte).
-        self.sync_timer = QTimer(self)
-        self.sync_timer.setInterval(1000)
-        self.sync_timer.timeout.connect(self._sync_running)
-        self.sync_timer.start()
-        QTimer.singleShot(500, self._first_run)      # naya PC: ego lite khud install karwao
+    def _lang_chosen(self, index):
+        code = self.lang_box.itemData(index)
+        if code != lang():
+            set_lang(code)
+            QTimer.singleShot(0, self._relabel)   # box apne hi signal ke andar delete na ho
+
+    def _relabel(self):
+        self._build_ui()
+        self.refresh()
+        self._update_found(self._update_info)
 
     def _direct_done(self, geo):
         self._direct_place = (geo or {}).get("place", "")
@@ -765,7 +799,7 @@ class MainWindow(QMainWindow):
     def _sync_running(self):
         if engines.status or self._busy_text:
             self._busy_text = engines.status
-            self.count_lbl.setText(engines.status or f"{len(self.profiles)} profiles")
+            self.count_lbl.setText(engines.status or self._count_text())
         actual = running_ids()
         if actual != self.running:
             self.running = actual
@@ -845,7 +879,7 @@ class MainWindow(QMainWindow):
             else:
                 proxy = prof.proxy_server or (
                     "—" if prof.custom_geo() or not self._direct_place
-                    else f"📍 {self._direct_place} (apna internet)")
+                    else tr("📍 {0} (apna internet)", self._direct_place))
             cg = prof.custom_geo()
             if cg:
                 proxy += f"   📍 {cg[0]:g}, {cg[1]:g}"
@@ -872,7 +906,7 @@ class MainWindow(QMainWindow):
             self.table.setItem(r, 5, QTableWidgetItem(os_label))
             # Screen
             self.table.setItem(r, 6, QTableWidgetItem(f"{prof.screen_w}x{prof.screen_h}"))
-        self.count_lbl.setText(f"{len(self.profiles)} profiles")
+        self.count_lbl.setText(self._count_text())
 
     # ---- selection helpers ----
     def _selected(self) -> Profile | None:
@@ -917,19 +951,20 @@ class MainWindow(QMainWindow):
             return True
         if QMessageBox.question(
                 self, APP_TITLE,
-                "Profiles ego lite browser me khulti hain, wo is PC par nahi hai.\n\n"
-                "Abhi install kar doon? (free, taqreeban 20 MB, asal website lite.ego.app se)",
+                tr("Profiles ego lite browser me khulti hain, wo is PC par nahi hai.\n\n"
+                   "Abhi install kar doon? (free, taqreeban 20 MB, asal website "
+                   "lite.ego.app se)"),
         ) != QMessageBox.Yes:
             return False
-        path = self._with_progress("ego lite download ho raha hai…", engines.download_ego)
+        path = self._with_progress(tr("ego lite download ho raha hai…"), engines.download_ego)
         if not path:
             return False
         try:
             import os
             os.startfile(path)              # ego ka apna installer (Windows ijazat poochega)
         except OSError as e:
-            QMessageBox.warning(self, APP_TITLE, f"ego lite install nahi hua:\n{e}\n\n"
-                                                 f"Yahan se khud install karein: {EGO_SITE}")
+            QMessageBox.warning(self, APP_TITLE, tr("ego lite install nahi hua:\n{0}\n\n"
+                                                    "Yahan se khud install karein: {1}", e, EGO_SITE))
             return False
         import time
 
@@ -940,12 +975,13 @@ class MainWindow(QMainWindow):
                     time.sleep(3)           # aakhri files bhi likhi jayen
                     return True
                 time.sleep(0.5)
-        if self._with_progress("ego lite install ho raha hai, us ki window me aage barhein…", wait,
+        if self._with_progress(tr("ego lite install ho raha hai, us ki window me aage "
+                                  "barhein…"), wait,
                                busy=True):
             return True
         QMessageBox.information(self, APP_TITLE,
-                                "ego lite abhi install nahi hua. Install mukammal kar ke "
-                                "dobara Play dabayein.")
+                                tr("ego lite abhi install nahi hua. Install mukammal "
+                                   "kar ke dobara Play dabayein."))
         return False
 
     def _first_run(self):
@@ -982,7 +1018,7 @@ class MainWindow(QMainWindow):
             t.join(0.05)
         dlg.close()
         if state.get("err"):
-            QMessageBox.critical(self, APP_TITLE, f"Download nahi hua:\n{state['err']}")
+            QMessageBox.critical(self, APP_TITLE, tr("Download nahi hua:\n{0}", state['err']))
             return None
         return None if state.get("stop") else state.get("out")
 
@@ -1001,7 +1037,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, e):
         if running_ids():        # khuli browsers poori band karo (tray me na rahein)
-            self.setWindowTitle(f"{APP_TITLE} — browsers band ho rahe hain…")
+            self.setWindowTitle(tr("{0} — browsers band ho rahe hain…", APP_TITLE))
             self.setEnabled(False)
             close_all(tick=QApplication.processEvents)
         try:
@@ -1037,18 +1073,18 @@ class MainWindow(QMainWindow):
             if prof.id in self.running:
                 QMessageBox.information(
                     self, APP_TITLE,
-                    "Changes save ho gaye. Proxy/fingerprint agli baar "
-                    "browser launch par lagenge (abhi khula browser purani setting par hai).",
+                    tr("Changes save ho gaye. Proxy/fingerprint agli baar browser "
+                       "launch par lagenge (abhi khula browser purani setting par hai)."),
                 )
 
     def _delete(self, prof: Profile):
         if prof.id in self.running:
-            QMessageBox.warning(self, APP_TITLE, "Pehle browser band (Stop) karein.")
+            QMessageBox.warning(self, APP_TITLE, tr("Pehle browser band (Stop) karein."))
             return
         if QMessageBox.question(
             self, APP_TITLE,
-            f"'{prof.name}' delete karein?\nIska login/cookies data bhi mit jayega "
-            "(wapas nahi aayega)."
+            tr("'{0}' delete karein?\nIska login/cookies data bhi mit jayega (wapas "
+               "nahi aayega).", prof.name)
         ) == QMessageBox.Yes:
             self._remove_profiles([prof])
 
@@ -1070,19 +1106,20 @@ class MainWindow(QMainWindow):
         if not sel:
             QMessageBox.information(
                 self, APP_TITLE,
-                "Pehle profiles select karein (☑ Select All, ya Ctrl/Shift + click).")
+                tr("Pehle profiles select karein (☑ Select All, ya Ctrl/Shift + click)."))
             return
         running = [p for p in sel if p.id in self.running]
         sel = [p for p in sel if p.id not in self.running]
         if not sel:
-            QMessageBox.warning(self, APP_TITLE, "Selected profiles chal rahe hain — pehle Stop karein.")
+            QMessageBox.warning(self, APP_TITLE, tr("Selected profiles chal rahe hain — "
+                                                    "pehle Stop karein."))
             return
-        extra = (f"\n\n{len(running)} chalte hue profiles chhor diye jayenge."
+        extra = (tr("\n\n{0} chalte hue profiles chhor diye jayenge.", len(running))
                  if running else "")
         if QMessageBox.question(
             self, APP_TITLE,
-            f"{len(sel)} profiles delete karein?\nInka login/cookies data bhi mit "
-            f"jayega (wapas nahi aayega).{extra}"
+            tr("{0} profiles delete karein?\nInka login/cookies data bhi mit jayega "
+               "(wapas nahi aayega).{1}", len(sel), extra)
         ) == QMessageBox.Yes:
             self._remove_profiles(sel)
 
@@ -1123,39 +1160,40 @@ class MainWindow(QMainWindow):
 
     def _update_found(self, info):
         """App khulte hi chupke se check: nayi version ho to button par likh do."""
+        self._update_info = info
         if info:
-            self.update_btn.setText(f"⬆ Update v{info['version']} aa gaya")
+            self.update_btn.setText(tr("⬆ Update v{0} aa gaya", info['version']))
             self.update_btn.setStyleSheet("background:#16a34a; color:white; font-weight:700;")
 
     def check_update(self):
         try:
             info = updater.check_for_update()
         except Exception as e:  # noqa: BLE001
-            QMessageBox.warning(self, APP_TITLE, f"Update check nahi ho saka:\n{e}")
+            QMessageBox.warning(self, APP_TITLE, tr("Update check nahi ho saka:\n{0}", e))
             return
         if not info:
             QMessageBox.information(
-                self, APP_TITLE, f"Aap latest version (v{updater.APP_VERSION}) par hain ✅")
+                self, APP_TITLE, tr("Aap latest version (v{0}) par hain ✅", updater.APP_VERSION))
             return
         busy = len(running_ids())
         ask = QMessageBox.question(
             self, APP_TITLE,
-            f"Nayi version v{info['version']} aa gayi hai.\n\n{info.get('notes', '')}\n\n"
-            "Aap ki profiles, logins aur VPN waise hi rahenge."
-            + (f"\n\n⚠ {busy} khuli profiles band ho jayengi." if busy else "")
-            + "\n\nAbhi update karein?")
+            tr("Nayi version v{0} aa gayi hai.\n\n{1}\n\nAap ki profiles, logins aur "
+               "VPN waise hi rahenge.", info['version'], updater.notes(info))
+            + (tr("\n\n⚠ {0} khuli profiles band ho jayengi.", busy) if busy else "")
+            + tr("\n\nAbhi update karein?"))
         if ask != QMessageBox.Yes:
             return
 
         path = self._with_progress(
-            "Update download ho raha hai…",
+            tr("Update download ho raha hai…"),
             lambda progress, cancelled: updater.download_update(info, progress, cancelled))
         if not path:
             return                      # cancel ya ghalti (wajah dikha di)
         try:
             updater.start_installer(path)
         except Exception as e:  # noqa: BLE001
-            QMessageBox.warning(self, APP_TITLE, f"Update shuru nahi hua:\n{e}")
+            QMessageBox.warning(self, APP_TITLE, tr("Update shuru nahi hua:\n{0}", e))
             return
         self.close()                    # browsers poore band, phir installer aage barhta hai
 
@@ -1186,13 +1224,13 @@ class MainWindow(QMainWindow):
             text = msg[5:].split("\nTraceback", 1)[0].strip()[:600]
             QMessageBox.warning(
                 self, APP_TITLE,
-                f"'{name}' ka VPN connect nahi hua, is liye browser nahi khola "
-                "(bina VPN ke asli IP dikh jata).\n\n" + text
-                + ("\n\nAksar wajah: internet par VPN block hai ya server busy hai. Thori der "
-                   "baad try karein, ya profile me dusri location chunein."
+                tr("'{0}' ka VPN connect nahi hua, is liye browser nahi khola (bina VPN "
+                   "ke asli IP dikh jata).\n\n", name) + text
+                + (tr("\n\nAksar wajah: internet par VPN block hai ya server busy hai. "
+                      "Thori der baad try karein, ya profile me dusri location chunein.")
                    if "connect" in text and "password" not in text else ""))
             return
-        QMessageBox.critical(self, APP_TITLE, f"Launch fail:\n\n{msg[:1500]}")
+        QMessageBox.critical(self, APP_TITLE, tr("Launch fail:\n\n{0}", msg[:1500]))
 
 
 def main():

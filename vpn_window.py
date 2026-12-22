@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 import vpn as V
+from i18n import tr
 
 TITLE = "VPN"
 
@@ -40,13 +41,13 @@ class VpnDialog(QDialog):
         self.setWindowTitle(TITLE)
         self.resize(720, 460)
         lay = QVBoxLayout(self)
-        top = QLabel("Jitne chahein VPN add karein. Har profile alag VPN aur alag mulk par "
-                     "chal sakti hai, sab ek sath.")
+        top = QLabel(tr("Jitne chahein VPN add karein. Har profile alag VPN aur alag "
+                        "mulk par chal sakti hai, sab ek sath."))
         top.setWordWrap(True)
         lay.addWidget(top)
 
         self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["VPN", "Qism", "Locations", "Haalat"])
+        self.table.setHorizontalHeaderLabels(["VPN", tr("Qism"), "Locations", tr("Haalat")])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -62,11 +63,11 @@ class VpnDialog(QDialog):
 
         row = QHBoxLayout()
         self.btns = {}
-        for name, text, slot in (("add", "➕ VPN add karein", self.add),
+        for name, text, slot in (("add", tr("➕ VPN add karein"), self.add),
                                  ("key", "🔑 Key / Login", self.key_login),
                                  ("test", "🧪 Test", self.test),
-                                 ("del", "🗑 Hatao", self.remove),
-                                 ("help", "❔ Kaunse VPN chalte hain", self.help)):
+                                 ("del", tr("🗑 Hatao"), self.remove),
+                                 ("help", tr("❔ Kaunse VPN chalte hain"), self.help)):
             b = QPushButton(text)
             b.setObjectName("tool")
             b.setAutoDefault(False)
@@ -90,15 +91,15 @@ class VpnDialog(QDialog):
         rows = []
         for pid, info in V.providers().items():
             st = V.provider_status(pid)
-            state = {"": "✅ Tayyar", "key": "🔑 Key lagani hai",
-                     "login": "🔑 Username/password lagana hai"}[st["need"]]
+            state = {"": tr("✅ Tayyar"), "key": tr("🔑 Key lagani hai"),
+                     "login": tr("🔑 Username/password lagana hai")}[st["need"]]
             if not st["count"]:
-                state = "Koi file nahi"
+                state = tr("Koi file nahi")
             rows.append((pid, info["name"], st["kinds"] or "WireGuard", st["count"], state))
         rows.append((V.GATE, "VPN Gate", "Free, public servers", len(V.gate_countries()),
-                     "✅ Tayyar (IP badalta rehta hai)"))
+                     tr("✅ Tayyar (IP badalta rehta hai)")))
         rows.append((V.TOR, "Tor", "Free, open source", len(V.TOR_COUNTRIES),
-                     "✅ Tayyar (slow, kai sites rokti hain)"))
+                     tr("✅ Tayyar (slow, kai sites rokti hain)")))
         self.table.setRowCount(0)
         for pid, *cells in rows:
             r = self.table.rowCount()
@@ -127,27 +128,27 @@ class VpnDialog(QDialog):
     # ---- add ----
     def add(self):
         paths, _ = QFileDialog.getOpenFileNames(
-            self, "VPN ki files chunein", "", "VPN files (*.conf *.ovpn *.zip)")
+            self, tr("VPN ki files chunein"), "", tr("VPN files (*.conf *.ovpn *.zip)"))
         if paths:
             self.add_files(paths)
 
     def add_files(self, paths, name: str | None = None):
         files, bad = V.read_vpn_files(paths)
         if bad:
-            QMessageBox.warning(self, TITLE, "Ye files add nahi huin:\n\n" + "\n".join(bad[:12])
-                                + (f"\n… aur {len(bad) - 12}" if len(bad) > 12 else ""))
+            QMessageBox.warning(self, TITLE, tr("Ye files add nahi huin:\n\n") + "\n".join(bad[:12])
+                                + (tr("\n… aur {0}", len(bad) - 12) if len(bad) > 12 else ""))
         if not files:
             return
         if name is None:
             name, ok = QInputDialog.getText(
-                self, TITLE, f"{len(files)} location mili. Is VPN ka naam:",
-                text=V.guess_provider(files) or "Mera VPN")
+                self, TITLE, tr("{0} location mili. Is VPN ka naam:", len(files)),
+                text=V.guess_provider(files) or tr("Mera VPN"))
             if not ok:
                 return
         pid = V.add_vpn(name, files)
         self.refresh(pid)
-        self.msg.setText(f"✅ {self._name(pid)}: {len(files)} location add ho gayi. "
-                         "Profile me 🔍 Location search se chunein.")
+        self.msg.setText(tr("✅ {0}: {1} location add ho gayi. Profile me 🔍 Location "
+                            "search se chunein.", self._name(pid), len(files)))
         if V.provider_status(pid)["need"]:
             self.key_login()
 
@@ -170,8 +171,8 @@ class VpnDialog(QDialog):
         form = QFormLayout(dlg)
         user = pw = key = None
         if "OpenVPN" in st["kinds"]:
-            tip = QLabel("VPN ki website par <i>Manual setup</i> wale page se username aur "
-                         "password (service credentials) yahan likhein.")
+            tip = QLabel(tr("VPN ki website par <i>Manual setup</i> wale page se "
+                            "username aur password (service credentials) yahan likhein."))
             tip.setWordWrap(True)
             form.addRow(tip)
             user = QLineEdit(info["user"])
@@ -182,9 +183,9 @@ class VpnDialog(QDialog):
         if "WireGuard" in st["kinds"]:
             key = QLineEdit()
             key.setEchoMode(QLineEdit.Password)
-            key.setPlaceholderText("Key files me pehle se hai, khali chhor dein"
+            key.setPlaceholderText(tr("Key files me pehle se hai, khali chhor dein")
                                    if st["need"] != "key" else
-                                   "44 characters, '=' par khatam")
+                                   tr("44 characters, '=' par khatam"))
             form.addRow("Private key:", key)
         bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         form.addRow(bb)
@@ -210,9 +211,9 @@ class VpnDialog(QDialog):
             return
         used = [p.name for p in getattr(self.parent(), "profiles", [])
                 if p.uses_vpn and p.vpn_location.startswith(pid + "/")]
-        extra = (f"\n\n⚠ {len(used)} profiles is par hain: {', '.join(used[:5])}. "
-                 "Un me dusri location chunni hogi." if used else "")
-        if QMessageBox.question(self, TITLE, f"'{self._name(pid)}' ki files aur login hata dein?"
+        extra = (tr("\n\n⚠ {0} profiles is par hain: {1}. Un me dusri location chunni "
+                    "hogi.", len(used), ', '.join(used[:5])) if used else "")
+        if QMessageBox.question(self, TITLE, tr("'{0}' ki files aur login hata dein?", self._name(pid))
                                 + extra) == QMessageBox.Yes:
             V.remove_vpn(pid)
             self.refresh()
@@ -229,20 +230,20 @@ class VpnDialog(QDialog):
         else:
             keys = [l.key for l in V.list_locations(free=False) if l.provider == pid]
         if not keys:
-            self.msg.setText("Is VPN me koi location nahi. Pehle files add karein.")
+            self.msg.setText(tr("Is VPN me koi location nahi. Pehle files add karein."))
             return
         self._testing = True
         self._sel_changed()
         name, sig = self._name(pid), self._sig
-        self.msg.setText(f"⏳ {name} test ho raha hai… (pehli dafa program download hota hai)")
+        self.msg.setText(tr("⏳ {0} test ho raha hai… (pehli dafa program download hota "
+                            "hai)", name))
 
         def work():
             try:
                 import ipcheck
                 r = ipcheck.check_vpn(keys[0])
                 where = ", ".join(x for x in (r.get("city"), r.get("country")) if x)
-                sig.done.emit(name, f"✅ {name} chal raha hai: {V.get_location(keys[0]).label} → "
-                                    f"IP {r['ip']} ({where or '?'}). {ipcheck.badge(r)}")
+                sig.done.emit(name, tr("✅ {0} chal raha hai: {1} → IP {2} ({3}). {4}", name, V.get_location(keys[0]).label, r['ip'], where or '?', ipcheck.badge(r)))
             except Exception as e:  # noqa: BLE001
                 sig.done.emit(name, f"❌ {name}: {str(e)[:400]}")
 
@@ -255,9 +256,9 @@ class VpnDialog(QDialog):
 
     def help(self):
         box = QMessageBox(self)
-        box.setWindowTitle("Kaunse VPN chalte hain")
+        box.setWindowTitle(tr("Kaunse VPN chalte hain"))
         box.setTextFormat(Qt.RichText)
-        box.setText(GUIDE)
+        box.setText(tr(GUIDE))
         box.exec()
 
 
@@ -268,27 +269,26 @@ def surfshark_key(parent=None):
     dlg.setWindowTitle("Surfshark Key")
     dlg.setMinimumWidth(560)
     lay = QVBoxLayout(dlg)
-    now = (f"Abhi lagi hui key: <b>{info[0] or '(naam nahi)'}</b> — public key "
-           f"<code>{info[1][:12]}…</code>" if info else
-           "<b style='color:#c0392b'>Abhi koi key nahi lagi — VPN profiles nahi chalengi.</b>")
+    now = (tr("Abhi lagi hui key: <b>{0}</b> — public key <code>{1}…</code>", info[0] or tr("(naam nahi)"), info[1][:12]) if info else
+           tr("<b style='color:#c0392b'>Abhi koi key nahi lagi — VPN profiles nahi "
+              "chalengi.</b>"))
     help_ = QLabel(
-        now + "<br><br>"
-        "<b>Har PC / team member ki apni key honi chahiye</b> (ek key do PCs par "
-        "ho to VPN atakta hai).<br><br>"
-        "Nayi key kaise banayein:<br>"
-        "1. my.surfshark.com → VPN → Manual setup → Desktop or mobile → WireGuard<br>"
-        "2. <i>I don't have a key pair</i> → naam dein (jaise PC2 / Ali) → Generate<br>"
-        "3. <b>Private key</b> copy kar ke neeche paste karein.")
+        now + tr("<br><br><b>Har PC / team member ki apni key honi chahiye</b> (ek key "
+                 "do PCs par ho to VPN atakta hai).<br><br>Nayi key kaise banayein:<br>"
+                 "1. my.surfshark.com → VPN → Manual setup → Desktop or mobile → "
+                 "WireGuard<br>2. <i>I don't have a key pair</i> → naam dein (jaise PC2 "
+                 "/ Ali) → Generate<br>3. <b>Private key</b> copy kar ke neeche paste "
+                 "karein."))
     help_.setWordWrap(True)
     help_.setTextFormat(Qt.RichText)
     lay.addWidget(help_)
     form = QFormLayout()
     name = QLineEdit(info[0] if info else "")
-    name.setPlaceholderText("jaise PC2, Ali, Office")
+    name.setPlaceholderText(tr("jaise PC2, Ali, Office"))
     key = QLineEdit()
     key.setEchoMode(QLineEdit.Password)
-    key.setPlaceholderText("Private key (44 characters, '=' par khatam)")
-    form.addRow("Naam:", name)
+    key.setPlaceholderText(tr("Private key (44 characters, '=' par khatam)"))
+    form.addRow(tr("Naam:"), name)
     form.addRow("Private key:", key)
     lay.addLayout(form)
     bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
@@ -303,9 +303,9 @@ def surfshark_key(parent=None):
             return
         QMessageBox.information(
             dlg, "Surfshark Key",
-            "Key lag gayi ✅\n\nPublic key (dashboard wali se milayein):\n"
-            f"{pub}\n\nAbhi chal rahi VPN profiles purani key par rahengi; "
-            "unhein band kar ke dobara chalayein.")
+            tr("Key lag gayi ✅\n\nPublic key (dashboard wali se milayein):\n{0}\n\nAbhi "
+               "chal rahi VPN profiles purani key par rahengi; unhein band kar ke "
+               "dobara chalayein.", pub))
         dlg.accept()
     bb.accepted.connect(save)
     dlg.exec()

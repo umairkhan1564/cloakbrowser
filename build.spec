@@ -22,7 +22,7 @@ for pkg in ["playwright"]:
     binaries += b
     hiddenimports += h
 # local modules jo lazy import hote hain (safe side)
-hiddenimports += ["proxy_relay", "chromium_fp", "updater", "profiles", "launcher", "vpn", "vpn_window", "openvpn", "engines", "ipcheck", "ego_engine", "requests", "socks"]
+hiddenimports += ["proxy_relay", "chromium_fp", "updater", "profiles", "launcher", "vpn", "i18n", "vpn_window", "openvpn", "engines", "ipcheck", "ego_engine", "requests", "socks"]
 
 a = Analysis(
     ["main.py"],

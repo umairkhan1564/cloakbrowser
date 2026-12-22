@@ -19,7 +19,9 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-APP_VERSION = "1.4.0"   # kai VPN: WireGuard, OpenVPN, VPN Gate, Tor
+from i18n import lang, tr
+
+APP_VERSION = "1.5.0"   # kai VPN: WireGuard, OpenVPN, VPN Gate, Tor
 
 UPDATE_BASE = "https://clipcutstudio.co/cloakbrowser/"
 
@@ -43,11 +45,16 @@ def check_for_update():
     return info if _newer(info.get("version", ""), APP_VERSION) else None
 
 
+def notes(info: dict) -> str:
+    """Naya kya hai, app ki zaban me."""
+    return (info.get("notes_en") if lang() == "en" else "") or info.get("notes", "")
+
+
 def download_update(info: dict, progress=None, cancelled=None):
     """Installer download + check. Path wapas, cancel ho to None."""
     name = info["file"]
     if not re.fullmatch(r"[A-Za-z0-9._-]+\.exe", name):
-        raise RuntimeError("version.json me file ka naam ghalat hai.")
+        raise RuntimeError(tr("version.json me file ka naam ghalat hai."))
     d = Path(tempfile.gettempdir()) / "CloakBrowser-Update"
     d.mkdir(parents=True, exist_ok=True)
     dest, part = d / name, d / (name + ".part")
@@ -66,7 +73,7 @@ def download_update(info: dict, progress=None, cancelled=None):
         return None
     if got != total or sha.hexdigest() != info["sha256"].lower():
         part.unlink(missing_ok=True)
-        raise RuntimeError("Download adhoora ya kharab aaya. Dobara koshish karein.")
+        raise RuntimeError(tr("Download adhoora ya kharab aaya. Dobara koshish karein."))
     os.replace(part, dest)
     return str(dest)
 
@@ -75,7 +82,7 @@ def start_installer(setup: str) -> None:
     """Installer chalao. Wo app ke band hone ka intezar karta hai, phir exe badal kar
     app dobara kholta hai. Is ke foran baad app band karni hai."""
     if not getattr(sys, "frozen", False):
-        raise RuntimeError("Update sirf installed app (exe) me chalta hai.")
+        raise RuntimeError(tr("Update sirf installed app (exe) me chalta hai."))
     import ctypes
     app = Path(sys.executable).resolve().parent
     args = "/SILENT /NORESTART /RELAUNCH=1"
@@ -92,4 +99,4 @@ def start_installer(setup: str) -> None:
     sh.restype = ctypes.c_void_p
     rc = sh(None, "open", setup, args, str(Path(setup).parent), 1) or 0
     if rc <= 32:
-        raise RuntimeError(f"Installer nahi chala (code {rc}).")
+        raise RuntimeError(tr("Installer nahi chala (code {0}).", rc))

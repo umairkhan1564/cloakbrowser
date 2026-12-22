@@ -9,7 +9,7 @@
 #define AppName "CloakBrowser"
 #endif
 #ifndef AppVersion
-#define AppVersion "1.4.0"
+#define AppVersion "1.5.0"
 #endif
 #ifndef AppGuid
 #define AppGuid "{{CB747F17-D333-43D9-A6E8-572E6E9A96B4}"

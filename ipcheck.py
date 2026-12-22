@@ -14,6 +14,7 @@ import threading
 import time
 
 from profiles import DATA_DIR
+from i18n import tr
 
 CACHE_FILE = DATA_DIR / "ip_scores.json"
 CACHE_TTL = 12 * 3600
@@ -48,7 +49,7 @@ def badge(res: dict) -> str:
     """Chhota text: '✅ 12/100 Low' / '⚠ 50/100' / '❌ 80/100 High'."""
     r = res.get("risk")
     if r is None:
-        return "❔ score nahi mila"
+        return tr("❔ score nahi mila")
     icon = {"Low": "✅", "Medium": "⚠", "High": "❌"}[rating(r)]
     return f"{icon} {r}/100 {rating(r)}"
 
@@ -141,7 +142,7 @@ def check_vpn(location_key: str) -> dict:
             vpn.mark_bad(t)
         finally:
             vpn.release(location_key)
-    raise RuntimeError(f"Tunnel se connect nahi hua: {last}")
+    raise RuntimeError(tr("Tunnel se connect nahi hua: {0}", last))
 
 
 def check_proxy(server: str, user: str = "", pw: str = "") -> dict:

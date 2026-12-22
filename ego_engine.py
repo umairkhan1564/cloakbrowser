@@ -16,6 +16,8 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
+from i18n import tr
+
 _k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 _u32 = ctypes.WinDLL("user32", use_last_error=True)
 _nt = ctypes.WinDLL("ntdll")
@@ -185,8 +187,8 @@ def prepare(data_dir: str, backup_root) -> None:
     if allp and not (main and has_window(main)):
         ensure_closed(data_dir, wait=0)
     if _locked(data_dir):
-        raise RuntimeError("Ye profile pehle se kisi browser window me khuli hai. "
-                           "Wo window band karein, phir Play dabayein.")
+        raise RuntimeError(tr("Ye profile pehle se kisi browser window me khuli hai. Wo "
+                              "window band karein, phir Play dabayein."))
     mark = d / _MARK
     if mark.exists():
         return

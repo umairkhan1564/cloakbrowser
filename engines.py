@@ -23,6 +23,7 @@ import zipfile
 from pathlib import Path
 
 from profiles import DATA_DIR
+from i18n import tr
 
 BIN = DATA_DIR / "bin"
 
@@ -84,7 +85,7 @@ def _fetch(url: str, dest: Path, progress, cancelled) -> str:
             if progress and total:
                 progress(min(100, got * 100 // total))
         if total and got != total:
-            raise OSError("download adhoora raha")
+            raise OSError(tr("download adhoora raha"))
     return sha.hexdigest()
 
 
@@ -109,7 +110,7 @@ def ensure(name: str) -> Path:
 
             def show(p):
                 global status
-                status = f"{e['title']} pehli dafa download ho raha hai: {p}%"
+                status = tr("{0} pehli dafa download ho raha hai: {1}%", e['title'], p)
 
             for url in e["urls"]:
                 show(0)
@@ -117,12 +118,12 @@ def ensure(name: str) -> Path:
                     if _download(url, pkg, show) == e["sha256"]:
                         err = None
                         break
-                    err = "file asli nahi nikli (SHA-256 alag hai)"
+                    err = tr("file asli nahi nikli (SHA-256 alag hai)")
                 except OSError as x:
                     err = str(x)
             if err:
-                raise RuntimeError(f"{e['title']} download nahi hua: {err}\n"
-                                   "Internet check kar ke dobara koshish karein.")
+                raise RuntimeError(tr("{0} download nahi hua: {1}\nInternet check kar "
+                                      "ke dobara koshish karein.", e['title'], err))
             out = tmp / "out"
             out.mkdir()
             if zipfile.is_zipfile(pkg):
@@ -162,6 +163,6 @@ def download_ego(progress=None, cancelled=None) -> str:
     _download(EGO_URL, dest, progress, cancelled)
     if not _signed_by(dest, EGO_SIGNER):
         dest.unlink(missing_ok=True)
-        raise RuntimeError("ego lite ke installer par asli company ka signature nahi mila, "
-                           "is liye nahi chalaya.")
+        raise RuntimeError(tr("ego lite ke installer par asli company ka signature nahi "
+                              "mila, is liye nahi chalaya."))
     return str(dest)
