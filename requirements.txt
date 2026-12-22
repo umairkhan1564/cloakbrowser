@@ -1,0 +1,5 @@
+playwright>=1.48.0
+PySide6>=6.6.0
+requests>=2.31
+PySocks>=1.7.1
+tzdata

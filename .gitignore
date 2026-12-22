@@ -1,0 +1,31 @@
+# Ulti list: sab kuch band, sirf neeche likhi files public hain.
+# (data/, proxies, keys, private installers ghalti se bhi na jayen)
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/requirements.txt
+!/build.spec
+!/installer.iss
+!/updater.iss
+!/main.py
+!/gui.py
+!/vpn_window.py
+!/vpn.py
+!/openvpn.py
+!/engines.py
+!/profiles.py
+!/launcher.py
+!/chromium_fp.py
+!/ego_engine.py
+!/proxy_relay.py
+!/ipcheck.py
+!/updater.py
+!/bulk_create.py
+!/make_icon.py
+!/tests/
+!/docs/
+!/assets/
+/assets/*
+!/assets/icon.ico
+!/assets/icon.png
